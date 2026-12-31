@@ -14,10 +14,8 @@ let demo=false,tab=0,D,people=[],server=0,q='',filter='all',timer,busy=false
 const publicPage=location.hostname.endsWith('.github.io')||location.protocol==='file:'||document.documentElement.hasAttribute('data-static')
 if(publicPage)demo=true
 const num=n=>String(n).padStart(2,'0'),money=n=>Number(n).toLocaleString('ru-RU')+' ₽',time=n=>new Date(n).toLocaleTimeString('ru-RU',{hour:'2-digit',minute:'2-digit'})
-function sample(){
- let i=0
- const names=['Neva_Max','LimeStorm','Kira_SPB','NorthFox','Artem79','Mark_One','SashaSky','DimaJet']
- return {me:{role:'owner',name:'Владелец'},staff:[{id:'demo1',role:'owner',name:'Владелец'},{id:'demo2',role:'mod',name:'София'}],servers:[35,29,45,17,12,8].map((n,j)=>({num:j+1,job:'demo'+j,cars:['NEVA Black','NEVA ФСБ','NEVA Прокуратура'].map(id=>({id,name:id})),players:Array.from({length:n},()=>({id:710001+(i++),name:names[(i-1)%8]+(i>8?'_'+i:''),ready:true,cash:250+i*100,flags:{}}))})),history:[{op:'Cash',name:'Neva_Max',value:15000,actor:'Владелец'},{op:'Role',name:'LimeStorm',id:'Creator',value:true,actor:'Владелец'},{op:'Warn',name:'Kira_SPB',actor:'София'},{op:'Car',id:'NEVA Black',name:'NorthFox',value:true,actor:'Владелец'}].map((a,i)=>({...a,time:Date.now()-60000*(3+7*i),status:'ok',reason:'Учебный пример',num:1}))}
+function offlineView(){
+ return {me:{role:'owner',name:'Просмотр'},staff:[],servers:[],history:[]}
 }
 function toast(t){$('toast').hidden=false;$('toast').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('toast').hidden=true,4000)}
 async function api(data={}){
@@ -27,7 +25,7 @@ async function api(data={}){
 }
 async function load(op=''){
  if(busy)return;busy=true
- try{D=demo?(D||sample()):await api({op});render()}catch(e){$('body').innerHTML='<p class="error">'+esc(e.message)+'</p><button onclick="load()">Повторить</button> <button onclick="toggle()">Учебный режим</button>'}finally{busy=false}
+ try{D=demo?(D||offlineView()):await api({op});render()}catch(e){$('body').innerHTML='<p class="error">'+esc(e.message)+'</p><button onclick="load()">Повторить</button> <button onclick="toggle()">Учебный режим</button>'}finally{busy=false}
 }
 function toggle(){if(publicPage){location.href='https://spb-rp-staff-107x.fearlesscrown1024.chatgpt.site/';return}demo=!demo;D=null;tab=0;load()}
 function go(i,n=0){tab=i;server=n;filter='all';q='';render();scrollTo(0,0)}
@@ -40,7 +38,7 @@ function render(){
  $('nav').innerHTML=pages.map((t,i)=>i===4&&D.me.role!=='owner'?'':btn(icon(i)+t,'go('+i+')',tab===i?'on':'')).join('')
  $('user').innerHTML='<span class="avatar">'+icon(4)+'</span><div>'+esc(D.me.name)+'<small>'+roles[D.me.role]+'</small></div>'
  $('head').innerHTML='<div class="row"><span class="chip">'+(demo?'Демо':roles[D.me.role])+'</span><span class="hide">SPB 107</span>'+(demo?'':D.servers.length?'<span class="ok">Связь есть</span>':'Нет связи')+'</div><div class="row">'+btn(demo?'Войти в штаб':'Демо','toggle()','text')+btn(icon(7)+' Обновить','load()')+'</div>'
- $('body').innerHTML=(demo?'<div class="notice">Учебные данные. Изменения действуют до перезагрузки страницы.</div>':'')+'<div class="spread"><h1>'+pages[tab]+'</h1>'+(tab<3&&people.length?btn(icon(6)+' Действие','act()','primary'):'')+'</div><div id="content"></div>'
+ $('body').innerHTML=(demo?'<div class="notice">Демо без подключения к Roblox. Реальный онлайн доступен в штабе после подключения игры.</div>':'')+'<div class="spread"><h1>'+pages[tab]+'</h1>'+(tab<3&&people.length?btn(icon(6)+' Действие','act()','primary'):'')+'</div><div id="content"></div>'
  if(tab===0)overview()
  if(tab===1||tab===2||tab===3)lists()
  if(tab===4)team()
@@ -51,8 +49,8 @@ function title(e){return e.op==='Cash'?'+ '+money(e.value):e.op==='Role'||e.op==
 function log(e,full=false){return '<div class="item"><span class="symbol">'+icon(({Cash:9,Role:4,Car:1})[e.op]||3)+'</span><div><b>'+title(e)+'</b><small>'+esc(e.name)+' '+(e.num?' · №'+num(e.num):'')+'</small>'+(full?'<small>'+esc(e.actor)+' · '+esc(e.reason||e.user||'')+' '+(e.target?' · ID '+e.target:'')+'</small>':'')+'</div><div class="end">'+badge(e.status)+'<small>'+(full?new Date(e.time).toLocaleDateString('ru-RU')+' ':'')+time(e.time)+'</small></div></div>'}
 function bar(n){return '<div class="bar"><i style="width:'+(100*n/45)+'%;background:'+(n===45?'#f4b670':n>=30?'#aa9aff':'#57e4b7')+'"></i></div>'}
 function overview(){
- const n=D.servers.length,stats=[[2,'Онлайн',n?people.length:'—','игроков'],[1,'Серверы',n||'—','из 50'],[3,'В очереди',D.history.filter(x=>x.status==='wait').length,'действий']]
- $('content').innerHTML='<div class="stats">'+stats.map(([i,l,v,d])=>'<section><div class="row">'+icon(i)+l+'</div><strong>'+v+'</strong><small>'+d+'</small></section>').join('')+'</div>'+(!n?'<div class="notice">Серверы пока не присылают данные. '+btn('Подключение','go(5)','text')+'</div>':'')+'<div class="cols"><section class="box"><div class="spread"><h2>Загрузка серверов</h2>'+btn('Все 50','go(1)','text')+'</div><div class="list">'+(D.servers.slice().sort((a,b)=>b.players.length-a.players.length).slice(0,6).map(s=>'<div class="item"><span class="symbol">'+icon(1)+'</span><div><div class="spread">'+btn('Сервер №'+num(s.num),'go(2,'+s.num+')','text')+'<b>'+s.players.length+' / 45</b></div>'+bar(s.players.length)+'</div></div>').join('')||empty('Нет актуальных данных'))+'</div></section><section class="box"><div class="spread"><h2>Последние действия</h2>'+btn('Журнал','go(3)','text')+'</div><div class="list">'+(D.history.slice(0,6).map(e=>log(e)).join('')||empty('Журнал пока пуст'))+'</div></section></div>'
+ const n=D.servers.length,stats=[[2,'Онлайн',n||demo?people.length:'—',demo?'в демо':'игроков'],[1,'Серверы',n,'из 50'],[3,'В очереди',D.history.filter(x=>x.status==='wait').length,'действий']]
+ $('content').innerHTML='<div class="stats">'+stats.map(([i,l,v,d])=>'<section><div class="row">'+icon(i)+l+'</div><strong>'+v+'</strong><small>'+d+'</small></section>').join('')+'</div>'+(!n&&!demo?'<div class="notice">Серверы пока не присылают данные. '+btn('Подключение','go(5)','text')+'</div>':'')+'<div class="cols"><section class="box"><div class="spread"><h2>Загрузка серверов</h2>'+btn('Все 50','go(1)','text')+'</div><div class="list">'+(D.servers.slice().sort((a,b)=>b.players.length-a.players.length).slice(0,6).map(s=>'<div class="item"><span class="symbol">'+icon(1)+'</span><div><div class="spread">'+btn('Сервер №'+num(s.num),'go(2,'+s.num+')','text')+'<b>'+s.players.length+' / 45</b></div>'+bar(s.players.length)+'</div></div>').join('')||empty(demo?'Нет подключённых серверов':'Нет актуальных данных'))+'</div></section><section class="box"><div class="spread"><h2>Последние действия</h2>'+btn('Журнал','go(3)','text')+'</div><div class="list">'+(D.history.slice(0,6).map(e=>log(e)).join('')||empty('Журнал пока пуст'))+'</div></section></div>'
 }
 function lists(){
  $('content').innerHTML='<div class="filter"><input type="search" aria-label="Поиск" placeholder="'+['','Номер сервера','Ник или ID','Ник, действие, причина'][tab]+'" oninput="q=this.value;results()">'+(tab===1?'<select onchange="filter=this.value;results()"><option value="all">Все 50</option><option value="live">Работают</option><option value="full">Заполнены</option><option value="unknown">Нет связи</option></select>':tab===2?'<select onchange="server=+this.value;results()"><option value="0">Все серверы</option>'+D.servers.map(s=>'<option value="'+s.num+'" '+(server===s.num?'selected':'')+'>Сервер №'+num(s.num)+'</option>').join('')+'</select>':btn('Скачать журнал','downloadLog()'))+'</div><div id="results" class="'+(tab===1?'grid':'box')+'"></div>';results()
